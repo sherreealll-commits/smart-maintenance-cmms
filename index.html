@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Maintenance CMMS</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 980px;
+      margin: 24px auto;
+      padding: 0 16px;
+      color: #222;
+      background: #fafafa;
+    }
+    .ringkasan {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .kartu-ringkasan {
+      background: #fff;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      padding: 12px 16px;
+      min-width: 160px;
+      flex: 1;
+    }
+    .kartu-ringkasan strong {
+      display: block;
+      font-size: 22px;
+      margin-top: 4px;
+    }
+    .panel-analitik {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .kotak-grafik {
+      background: #fff;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      padding: 16px;
+      flex: 2;
+      min-width: 320px;
+    }
+    .kotak-bermasalah {
+      background: #fff;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      padding: 16px;
+      flex: 1;
+      min-width: 240px;
+    }
+    .baris-grafik {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+    .label-mesin {
+      width: 130px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .wadah-batang {
+      flex: 1;
+      background: #f1f5f9;
+      border-radius: 4px;
+      display: flex;
+      overflow: hidden;
+      height: 24px;
+    }
+    .batang-planned {
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+    .batang-unplanned {
+      background: #ff5a5f;
+      color: #fff;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+    .total-jam {
+      width: 48px;
+      font-size: 12px;
+      font-weight: bold;
+      text-align: right;
+    }
+    .legenda {
+      display: flex;
+      gap: 16px;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+    .kotak-warna {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .item-bermasalah {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 14px;
+    }
+    .titik-status {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .kotak-form {
+      background: #fff;
+      border: 1px solid #d0d7de;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .grid-form {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .baris-input {
+      margin-bottom: 10px;
+      flex: 1;
+      min-width: 180px;
+    }
+    label {
+      display: block;
+      font-weight: bold;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    input, select {
+      padding: 6px 8px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    button {
+      padding: 7px 14px;
+      cursor: pointer;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: left;
+      font-size: 13px;
+    }
+    th {
+      background: #efefef;
+    }
+    .badge-lewat {
+      background: #ffd7d5;
+      color: #82071e;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .badge-segera {
+      background: #fff1c2;
+      color: #7a4f01;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .badge-aman {
+      background: #dafbe1;
+      color: #116329;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Smart Maintenance CMMS</h1>
+  <p>Pemantauan aset, pengingat jadwal perawatan, dan analisis downtime mesin produksi.</p>
+
+  <!-- Ringkasan Atas -->
+  <div class="ringkasan">
+    <div class="kartu-ringkasan">
+      Total Mesin
+      <strong id="totalMesin">0</strong>
+    </div>
+    <div class="kartu-ringkasan">
+      Kondisi Normal
+      <strong id="totalNormal">0</strong>
+    </div>
+    <div class="kartu-ringkasan">
+      Perlu Perawatan / Rusak
+      <strong id="totalPerhatian">0</strong>
+    </div>
+    <div class="kartu-ringkasan">
+      Asset Availability
+      <strong id="assetAvailability">0%</strong>
+    </div>
+  </div>
+
+  <!-- Grafik Downtime & Most Problematic Assets -->
+  <div class="panel-analitik">
+    <div class="kotak-grafik">
+      <h3 style="margin-top:0;">Unplanned vs Planned Downtime (Jam)</h3>
+      <div id="wadahGrafik"></div>
+      <div class="legenda">
+        <span><i class="kotak-warna" style="background:#e2e8f0; border:1px solid #cbd5e1;"></i>Planned Downtime</span>
+        <span><i class="kotak-warna" style="background:#ff5a5f;"></i>Unplanned Downtime</span>
+      </div>
+    </div>
+
+    <div class="kotak-bermasalah">
+      <h3 style="margin-top:0;">Most Problematic Assets</h3>
+      <div id="daftarBermasalah"></div>
+    </div>
+  </div>
+
+  <!-- Form Tambah Data -->
+  <div class="kotak-form">
+    <h3 style="margin-top:0;">Tambah Data & Catatan Downtime Mesin</h3>
+    <form id="formMesin">
+      <div class="grid-form">
+        <div class="baris-input">
+          <label for="kode">Kode Mesin</label>
+          <input type="text" id="kode" required placeholder="Contoh: MSN-05">
+        </div>
+        <div class="baris-input">
+          <label for="nama">Nama Mesin</label>
+          <input type="text" id="nama" required placeholder="Contoh: Pump A7">
+        </div>
+        <div class="baris-input">
+          <label for="kondisi">Kondisi Mesin</label>
+          <select id="kondisi">
+            <option value="Normal">Normal</option>
+            <option value="Perlu Perawatan">Perlu Perawatan</option>
+            <option value="Rusak">Rusak</option>
+          </select>
+        </div>
+        <div class="baris-input">
+          <label for="jadwal">Jadwal Perawatan</label>
+          <input type="date" id="jadwal" required>
+        </div>
+      </div>
+
+      <div class="grid-form">
+        <div class="baris-input">
+          <label for="planned">Planned Downtime (Jam)</label>
+          <input type="number" id="planned" min="0" value="0" required>
+        </div>
+        <div class="baris-input">
+          <label for="unplanned">Unplanned Downtime (Jam)</label>
+          <input type="number" id="unplanned" min="0" value="0" required>
+        </div>
+        <div class="baris-input" style="flex:2;">
+          <label for="catatan">Catatan / Jenis Perawatan</label>
+          <input type="text" id="catatan" placeholder="Contoh: Perbaikan seal & inspeksi rutin">
+        </div>
+      </div>
+
+      <button type="submit">Simpan & Perbarui Analisis</button>
+    </form>
+  </div>
+
+  <!-- Tabel Utama -->
+  <table id="tabelMesin">
+    <thead>
+      <tr>
+        <th>Kode</th>
+        <th>Nama Mesin</th>
+        <th>Kondisi</th>
+        <th>Jadwal</th>
+        <th>Downtime (P / U)</th>
+        <th>Catatan</th>
+        <th>Status & Pengingat</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const form = document.getElementById("formMesin");
+    const tbody = document.querySelector("#tabelMesin tbody");
+    const KUNCI_PENYIMPANAN = "smart_maintenance_cmms_data_v1";
+
+    const dataAwal = [
+      { kode: "MSN-01", nama: "Forklift 13A", kondisi: "Rusak", jadwal: "2026-11-28", planned: 65, unplanned: 136, catatan: "Overhaul sistem hidrolik" },
+      { kode: "MSN-02", nama: "Conveyor Line 2", kondisi: "Perlu Perawatan", jadwal: "2026-12-05", planned: 75, unplanned: 100, catatan: "Penyetelan belt & roller" },
+      { kode: "MSN-03", nama: "Pump A7", kondisi: "Perlu Perawatan", jadwal: "2026-12-07", planned: 80, unplanned: 75, catatan: "Cek tekanan & ganti seal" },
+      { kode: "MSN-04", nama: "Generator G3", kondisi: "Normal", jadwal: "2026-12-18", planned: 20, unplanned: 10, catatan: "Servis berkala bulanan" }
+    ];
+
+    function muatData() {
+      const tersimpan = localStorage.getItem(KUNCI_PENYIMPANAN);
+      if (tersimpan) {
+        try {
+          return JSON.parse(tersimpan);
+        } catch (e) {
+          return [...dataAwal];
+        }
+      }
+      localStorage.setItem(KUNCI_PENYIMPANAN, JSON.stringify(dataAwal));
+      return [...dataAwal];
+    }
+
+    function simpanData() {
+      localStorage.setItem(KUNCI_PENYIMPANAN, JSON.stringify(daftarMesin));
+    }
+
+    let daftarMesin = muatData();
+
+    function cekStatusOtomatis(tanggalJadwal) {
+      const hariIni = new Date();
+      hariIni.setHours(0, 0, 0, 0);
+
+      const bagian = tanggalJadwal.split("-");
+      const target = new Date(bagian[0], bagian[1] - 1, bagian[2]);
+      target.setHours(0, 0, 0, 0);
+
+      const selisihHari = Math.round((target - hariIni) / (1000 * 60 * 60 * 24));
+
+      if (selisihHari < 0) {
+        return { teks: `Lewat Jadwal (${Math.abs(selisihHari)} hari)`, kelas: "badge-lewat" };
+      } else if (selisihHari <= 7) {
+        return { teks: selisihHari === 0 ? "Jadwal Hari Ini!" : `Segera Cek (H-${selisihHari})`, kelas: "badge-segera" };
+      } else {
+        return { teks: `Terjadwal (H-${selisihHari})`, kelas: "badge-aman" };
+      }
+    }
+
+    function renderSemua() {
+      tbody.innerHTML = "";
+
+      const total = daftarMesin.length;
+      const normal = daftarMesin.filter(m => m.kondisi === "Normal").length;
+      const perhatian = total - normal;
+
+      const totalJamOperasi = total * 720;
+      const totalSemuaDowntime = daftarMesin.reduce((acc, m) => acc + m.planned + m.unplanned, 0);
+      const availability = total > 0
+        ? Math.max(0, Math.round(((totalJamOperasi - totalSemuaDowntime) / totalJamOperasi) * 100))
+        : 0;
+
+      document.getElementById("totalMesin").textContent = total;
+      document.getElementById("totalNormal").textContent = normal;
+      document.getElementById("totalPerhatian").textContent = perhatian;
+      document.getElementById("assetAvailability").textContent = availability + "%";
+
+      const urutDowntime = [...daftarMesin].sort((a, b) => (b.planned + b.unplanned) - (a.planned + a.unplanned));
+      const maksDowntime = Math.max(240, ...urutDowntime.map(m => m.planned + m.unplanned));
+
+      const wadahGrafik = document.getElementById("wadahGrafik");
+      wadahGrafik.innerHTML = "";
+      urutDowntime.forEach(m => {
+        const totalJam = m.planned + m.unplanned;
+        const lebarPlanned = (m.planned / maksDowntime) * 100;
+        const lebarUnplanned = (m.unplanned / maksDowntime) * 100;
+
+        wadahGrafik.innerHTML += `
+          <div class="baris-grafik">
+            <div class="label-mesin">${m.nama}</div>
+            <div class="wadah-batang">
+              <div class="batang-planned" style="width:${lebarPlanned}%;">${m.planned > 0 ? m.planned : ""}</div>
+              <div class="batang-unplanned" style="width:${lebarUnplanned}%;">${m.unplanned > 0 ? m.unplanned : ""}</div>
+            </div>
+            <div class="total-jam">${totalJam} j</div>
+          </div>
+        `;
+      });
+
+      const daftarBermasalah = document.getElementById("daftarBermasalah");
+      daftarBermasalah.innerHTML = "";
+      urutDowntime.forEach(m => {
+        let warnaTitik = "#16a34a";
+        if (m.unplanned >= 80 || m.kondisi === "Rusak") warnaTitik = "#ff5a5f";
+        else if (m.unplanned >= 30 || m.kondisi === "Perlu Perawatan") warnaTitik = "#f59e0b";
+
+        daftarBermasalah.innerHTML += `
+          <div class="item-bermasalah">
+            <span class="titik-status" style="background:${warnaTitik};"></span>
+            <span><strong>${m.nama}</strong> (${m.planned + m.unplanned} jam)</span>
+          </div>
+        `;
+      });
+
+      daftarMesin.forEach((m, index) => {
+        const infoStatus = cekStatusOtomatis(m.jadwal);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${m.kode}</td>
+          <td>${m.nama}</td>
+          <td>${m.kondisi}</td>
+          <td>${m.jadwal}</td>
+          <td>${m.planned}j / ${m.unplanned}j</td>
+          <td>${m.catatan || "-"}</td>
+          <td><span class="${infoStatus.kelas}">${infoStatus.teks}</span></td>
+          <td><button type="button" onclick="hapusData(${index})">Hapus</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function hapusData(index) {
+      daftarMesin.splice(index, 1);
+      simpanData();
+      renderSemua();
+    }
+
+    form.addEventListener("submit", function(event) {
+      event.preventDefault();
+
+      daftarMesin.push({
+        kode: document.getElementById("kode").value.trim(),
+        nama: document.getElementById("nama").value.trim(),
+        kondisi: document.getElementById("kondisi").value,
+        jadwal: document.getElementById("jadwal").value,
+        planned: Number(document.getElementById("planned").value) || 0,
+        unplanned: Number(document.getElementById("unplanned").value) || 0,
+        catatan: document.getElementById("catatan").value.trim()
+      });
+
+      simpanData();
+      renderSemua();
+      form.reset();
+    });
+
+    renderSemua();
+  </script>
+
+</body>
+</html>
